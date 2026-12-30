@@ -19,17 +19,19 @@ DATA_DIR = "workspace_data"
 os.makedirs(DATA_DIR, exist_ok=True)
 STATE_FILE = os.path.join(DATA_DIR, "project_state.json")
 
+    seismic += 0.15 * np.random.RandomState(42).normal(size=seismic.shape)
+    return seismic, horizon_t0
 def init_synthetic_cube():
     il = np.arange(60)
     xl = np.arange(60)
     t = np.arange(150)
+    IL2, XL2 = np.meshgrid(il, xl, indexing='ij')
+    horizon_t0 = 60 + 25 * np.exp(-((IL2 - 30)**2 + (XL2 - 30)**2) / 350.0) - 0.15 * IL2
     IL, XL, T = np.meshgrid(il, xl, t, indexing='ij')
-    horizon_t0 = 60 + 25 * np.exp(-((IL - 30)**2 + (XL - 30)**2) / 350.0) - 0.15 * IL
     freq = 0.08
-    seismic = np.cos(2 * np.pi * freq * (T - horizon_t0)) * np.exp(-0.02 * (T - horizon_t0)**2)
+    seismic = np.cos(2 * np.pi * freq * (T - horizon_t0[:, :, None])) * np.exp(-0.02 * (T - horizon_t0[:, :, None])**2)
     seismic += 0.15 * np.random.RandomState(42).normal(size=seismic.shape)
     return seismic, horizon_t0
-
 SEISMIC_CUBE, TRUE_HORIZON = init_synthetic_cube()
 
 def load_state():
