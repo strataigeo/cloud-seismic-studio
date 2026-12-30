@@ -130,3 +130,10 @@ def reset_workspace():
 @app.get("/")
 def index():
     return FileResponse("index.html")
+@app.get("/app.js")
+def get_js():
+    return FileResponse("app.js", media_type="application/javascript")
+
+@app.get("/")
+def index():
+    return FileResponse("index.html")
