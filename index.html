@@ -1,71 +1,87 @@
-
 <!DOCTYPE html>
 <html lang="zh">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CloudSeis">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>CloudSeis Studio</title>
+<title>CloudSeis Hybrid Studio</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: #141418; color: #e0e0e0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  .toolbar { height: 48px; background: #23232c; border-bottom: 1px solid #383846; display: flex; align-items: center; padding: 0 16px; gap: 12px; }
-  .brand { font-weight: 700; color: #4da6ff; font-size: 15px; margin-right: 8px; }
-  .btn { background: #32323e; color: #fff; border: 1px solid #4a4a5a; padding: 5px 10px; border-radius: 5px; font-size: 13px; cursor: pointer; }
-  .btn:active { background: #4da6ff; }
-  .btn-warn { border-color: #d9534f; color: #ff8080; }
-  .status-badge { margin-left: auto; font-size: 12px; background: #1a2e22; color: #00ff88; padding: 4px 10px; border-radius: 12px; border: 1px solid #00aa55; }
+  .toolbar { height: 50px; background: #23232c; border-bottom: 1px solid #383846; display: flex; align-items: center; padding: 0 10px; gap: 6px; overflow-x: auto; }
+  .brand { font-weight: 700; color: #4da6ff; font-size: 14px; white-space: nowrap; margin-right: 4px; }
+  .btn { background: #32323e; color: #fff; border: 1px solid #4a4a5a; padding: 5px 9px; border-radius: 5px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .btn.active-horizon { background: #b38600; border-color: #ffcc00; font-weight: bold; }
+  .btn.active-fault { background: #991f1f; border-color: #ff4d4d; font-weight: bold; }
+  .btn.active-map { background: #0059b3; border-color: #4da6ff; font-weight: bold; }
+  .btn-gpu { background: #1f6e43; border-color: #00ff88; color: #fff; font-weight: bold; }
+  .status-badge { margin-left: auto; font-size: 11px; background: #1a2e22; color: #00ff88; padding: 4px 8px; border-radius: 10px; border: 1px solid #00aa55; white-space: nowrap; }
   .workspace { flex: 1; display: flex; overflow: hidden; }
-  .sidebar { width: 220px; background: #1b1b22; border-right: 1px solid #32323e; padding: 12px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; }
-  .panel-title { font-size: 11px; text-transform: uppercase; color: #888899; letter-spacing: 0.8px; margin-bottom: 6px; font-weight: 600; }
-  .tree-item { padding: 5px 8px; background: #252530; border-radius: 4px; margin-bottom: 4px; }
-  .main-views { flex: 1; display: flex; padding: 10px; gap: 10px; overflow: hidden; }
+  .sidebar { width: 235px; background: #1b1b22; border-right: 1px solid #32323e; padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; overflow-y: auto; }
+  .panel-box { background: #252530; padding: 8px; border-radius: 6px; border: 1px solid #333340; }
+  .panel-title { font-size: 11px; text-transform: uppercase; color: #888899; margin-bottom: 5px; font-weight: 600; }
+  .main-views { flex: 1; display: flex; padding: 8px; gap: 8px; overflow: hidden; }
   .window-card { flex: 1; background: #1e1e24; border: 1px solid #353542; border-radius: 6px; display: flex; flex-direction: column; overflow: hidden; }
-  .window-header { height: 32px; background: #282832; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; border-bottom: 1px solid #353542; }
+  .window-header { height: 32px; background: #282832; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; border-bottom: 1px solid #353542; }
   .canvas-container { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: pan-x pan-y pinch-zoom; }
   img.view-img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
   canvas#pickOverlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: crosshair; }
-  .slider-box { display: flex; flex-direction: column; gap: 6px; background: #252530; padding: 10px; border-radius: 6px; }
-  input[type=range] { width: 100%; }
+  input[type=range], select, input[type=text] { width: 100%; margin-top: 4px; background: #141418; color: white; border: 1px solid #444; padding: 4px 6px; border-radius: 4px; font-size: 11px; }
 </style>
 </head>
 <body>
   <div class="toolbar">
-    <div class="brand">🌐 CloudSeis Collaborative</div>
-    <button class="btn" onclick="changeInline(-1)">◀ 上一条测线</button>
-    <button class="btn" onclick="changeInline(1)">下一条测线 ▶</button>
-    <button class="btn" onclick="refreshAll()">🔄 同步团队进度</button>
-    <button class="btn btn-warn" onclick="resetProject()">重置工区</button>
-    <div class="status-badge" id="statusText">☁️ 云端已连接 | Apple Pencil 就绪</div>
+    <div class="brand">🌐 CloudSeis Hybrid</div>
+    <button class="btn" onclick="changeInline(-1)">◀ 上一线</button>
+    <button class="btn" onclick="changeInline(1)">下一线 ▶</button>
+    <button class="btn active-horizon" id="modeHorizonBtn" onclick="setPickMode('horizon')">📈 层位笔</button>
+    <button class="btn" id="modeFaultBtn" onclick="setPickMode('fault')">⚡ 断层笔</button>
+    <button class="btn btn-gpu" onclick="runGpuTrack()">🤖 GPU 防穿层追踪</button>
+    <button class="btn" onclick="refreshAll()">🔄 刷新</button>
+    <div class="status-badge" id="statusText">☁️ 就绪</div>
   </div>
 
   <div class="workspace">
     <div class="sidebar">
-      <div>
-        <div class="panel-title">📁 工区数据树 (Cloud)</div>
-        <div class="tree-item">🧊 3D_Seismic_Block_A</div>
-        <div class="tree-item">🛢️ Wells (Well-1, 2, 3)</div>
-        <div class="tree-item">📈 Horizon: T2_Reservoir</div>
+      <div class="panel-box" style="border-color: #00aa55;">
+        <div class="panel-title" style="color:#00ff88;">🚀 Colab GPU / F3 远程直连</div>
+        <input type="text" id="colabUrlInput" placeholder="粘贴 trycloudflare.com 链接">
+        <button class="btn btn-gpu" style="width:100%; margin-top:5px;" onclick="connectColab()">🔗 绑定 Colab F3 数据</button>
       </div>
-      <div class="slider-box">
+
+      <div class="panel-box">
         <div class="panel-title">🧭 测线导航 (Inline)</div>
-        <div>当前 Inline: <b id="ilLabel" style="color:#4da6ff;">30</b> / 59</div>
+        <div>当前 Inline: <b id="ilLabel" style="color:#4da6ff;">30</b> / <span id="maxIlLabel">59</span></div>
         <input type="range" id="ilSlider" min="0" max="59" value="30" onchange="loadView(this.value)">
       </div>
-      <div style="font-size:12px; color:#999; line-height:1.5;">
-        <b>💡 iPad 操作指南：</b><br>
-        • <b>Apple Pencil</b>：直接在左侧剖面同相轴上划线，抬笔自动同步并刷新右侧构造图。<br>
-        • <b>手指触控</b>：双指捏合缩放剖面，不会误触解释层位。
+
+      <div class="panel-box">
+        <div class="panel-title">⚡ 断层编号</div>
+        <select id="faultIdSelect">
+          <option value="F1">主断层 F1 (Fault-1)</option>
+          <option value="F2">次级断层 F2 (Fault-2)</option>
+        </select>
       </div>
-      <div style="margin-top:auto; font-size:12px; color:#00ff88;" id="pickCount">全工区控制点数: --</div>
+
+      <div class="panel-box">
+        <div class="panel-title">📂 本地 CSV 井数据</div>
+        <input type="file" id="wellFile" accept=".csv" style="font-size:11px; width:100%; margin-bottom:4px;">
+        <button class="btn" style="width:100%;" onclick="uploadWells()">⬆️ 上传井与砂厚表</button>
+      </div>
+
+      <div class="panel-box" style="margin-top:auto;">
+        <div id="statsInfo" style="color:#00ff88; line-height:1.4; font-size:11px;">加载状态中...</div>
+        <button class="btn" style="width:100%; margin-top:6px; border-color:#d9534f; color:#ff8080;" onclick="resetProject()">重置工区</button>
+      </div>
     </div>
 
     <div class="main-views">
       <div class="window-card">
         <div class="window-header">
-          <span>🪟 2D Seismic Interpretation (Pencil Active)</span>
-          <span style="color:#ffcc00;">模式: 层位拾取</span>
+          <span>🪟 2D 地震解释剖面 (Pencil Active)</span>
+          <span id="modeLabel" style="color:#ffcc00;">模式: 层位拾取 (黄线)</span>
         </div>
         <div class="canvas-container" id="seismicBox">
           <img id="seismicImg" class="view-img" src="" />
@@ -75,8 +91,11 @@
 
       <div class="window-card">
         <div class="window-header">
-          <span>🗺️ Live Structure Map (Auto-Updating)</span>
-          <span style="color:#00ff88;">● 实时联动中</span>
+          <span>🗺️ 动态地质成图</span>
+          <div>
+            <button class="btn active-map" id="mapStructBtn" onclick="setMapType('structure')" style="padding:2px 6px;">构造图</button>
+            <button class="btn" id="mapSandBtn" onclick="setMapType('sandstone')" style="padding:2px 6px;">砂岩等厚图</button>
+          </div>
         </div>
         <div class="canvas-container">
           <img id="mapImg" class="view-img" src="" />
@@ -87,6 +106,11 @@
 
 <script>
 let currentInline = 30;
+let maxInline = 59;
+let maxCrossline = 59;
+let maxTime = 149;
+let pickMode = 'horizon';
+let mapType = 'structure';
 let isDrawing = false;
 let strokePoints = [];
 const canvas = document.getElementById('pickOverlay');
@@ -100,94 +124,152 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 
+function setPickMode(mode) {
+  pickMode = mode;
+  document.getElementById('modeHorizonBtn').className = mode === 'horizon' ? 'btn active-horizon' : 'btn';
+  document.getElementById('modeFaultBtn').className = mode === 'fault' ? 'btn active-fault' : 'btn';
+  document.getElementById('modeLabel').innerText = mode === 'horizon' ? '模式: 层位拾取 (黄线)' : '模式: 断层拾取 (红线)';
+  document.getElementById('modeLabel').style.color = mode === 'horizon' ? '#ffcc00' : '#ff4d4d';
+}
+
+function setMapType(type) {
+  mapType = type;
+  document.getElementById('mapStructBtn').className = type === 'structure' ? 'btn active-map' : 'btn';
+  document.getElementById('mapSandBtn').className = type === 'sandstone' ? 'btn active-map' : 'btn';
+  updateMapImage();
+}
+
+function updateMapImage() {
+  const ts = new Date().getTime();
+  document.getElementById('mapImg').src = `/api/img/map?inline=${currentInline}&map_type=${mapType}&t=${ts}`;
+}
+
+async function connectColab() {
+  const url = document.getElementById('colabUrlInput').value.trim();
+  if (!url) return alert("请先粘贴 Colab 生成的 https://...trycloudflare.com 链接！");
+  document.getElementById('statusText').innerText = "🔗 正在连接 Colab F3 节点...";
+  const res = await fetch('/api/connect_colab', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ url: url })
+  });
+  const data = await res.json();
+  alert(data.message);
+  if (data.status === "ok") {
+    loadView(Math.floor(data.n_il / 2));
+  }
+}
+
+async function runGpuTrack() {
+  document.getElementById('statusText').innerText = "🤖 Colab GPU 正在执行控制点约束追踪...";
+  const res = await fetch('/api/gpu_track', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ inline: currentInline })
+  });
+  const data = await res.json();
+  if (data.status !== "ok") {
+    alert(data.message);
+  } else {
+    document.getElementById('statusText').innerText = `✅ GPU 追踪完成 (+${data.added} 点)`;
+    loadView(currentInline);
+  }
+}
+
 async function loadView(il) {
   currentInline = parseInt(il);
   document.getElementById('ilLabel').innerText = currentInline;
   document.getElementById('ilSlider').value = currentInline;
-  document.getElementById('statusText').innerText = "⏳ 云端渲染切片与动态成图中...";
+  document.getElementById('statusText').innerText = "⏳ 加载切片与实时地质图...";
   
-  const res = await fetch(`/api/view/${currentInline}`);
-  const data = await res.json();
-  imgEl.src = "data:image/png;base64," + data.seismic_img;
-  document.getElementById('mapImg').src = "data:image/png;base64," + data.map_img;
-  document.getElementById('pickCount').innerText = `全工区控制点数: ${data.total_picks}`;
-  document.getElementById('statusText').innerText = "☁️ 云端已同步 | Apple Pencil 就绪";
+  const ts = new Date().getTime();
+  imgEl.src = `/api/img/seismic?inline=${currentInline}&t=${ts}`;
+  updateMapImage();
+
+  const res = await fetch('/api/meta');
+  const meta = await res.json();
+  maxInline = meta.n_il - 1;
+  maxCrossline = meta.n_xl - 1;
+  maxTime = meta.n_t - 1;
+  document.getElementById('ilSlider').max = maxInline;
+  document.getElementById('maxIlLabel').innerText = maxInline;
+  if (meta.colab_url) document.getElementById('colabUrlInput').value = meta.colab_url;
+  document.getElementById('statsInfo').innerHTML = 
+    `数据源: <b>${meta.project_name}</b><br>维度: ${meta.n_il}×${meta.n_xl}×${meta.n_t}<br>层位点: ${meta.horizon_picks} | 断层点: ${meta.fault_picks}`;
+  document.getElementById('statusText').innerText = "✅ 云端协同已同步";
   resizeCanvas();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
 function changeInline(delta) {
-  let next = Math.max(0, Math.min(59, currentInline + delta));
-  loadView(next);
+let next = Math.max(0, Math.min(maxInline, currentInline + delta));
+loadView(next);
 }
-
 function refreshAll() { loadView(currentInline); }
-
+async function uploadWells() {
+const input = document.getElementById('wellFile');
+if (!input.files.length) return alert("请先选择 CSV 文件！");
+const formData = new FormData();
+formData.append("file", input.files[0]);
+const res = await fetch('/api/upload/wells', { method: 'POST', body: formData });
+const data = await res.json();
+alert(data.message);
+loadView(currentInline);
+}
 async function resetProject() {
-  if(!confirm("确定清空所有协同解释控制点并恢复初始状态吗？")) return;
-  const res = await fetch('/api/reset', {method: 'POST'});
-  const data = await res.json();
-  loadView(data.inline);
+if(!confirm("确定清空解释并恢复初始状态吗？")) return;
+await fetch('/api/reset', {method: 'POST'});
+loadView(Math.floor(maxInline / 2));
 }
-
 function isValidStylus(e) {
-  return e.pointerType === 'pen' || e.pointerType === 'mouse';
+return e.pointerType === 'pen' || e.pointerType === 'mouse';
 }
-
 function mapToSeismicCoords(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  const plotLeft = rect.left + rect.width * 0.13;
-  const plotRight = rect.left + rect.width * 0.95;
-  const plotTop = rect.top + rect.height * 0.11;
-  const plotBottom = rect.top + rect.height * 0.86;
-  
-  const normX = Math.max(0, Math.min(1, (clientX - plotLeft) / (plotRight - plotLeft)));
-  const normY = Math.max(0, Math.min(1, (clientY - plotTop) / (plotBottom - plotTop)));
-  return { xl: normX * 59.0, twt: normY * 149.0 };
+const rect = canvas.getBoundingClientRect();
+const plotLeft = rect.left + rect.width * 0.13;
+const plotRight = rect.left + rect.width * 0.95;
+const plotTop = rect.top + rect.height * 0.11;
+const plotBottom = rect.top + rect.height * 0.86;
+const normX = Math.max(0, Math.min(1, (clientX - plotLeft) / (plotRight - plotLeft)));
+const normY = Math.max(0, Math.min(1, (clientY - plotTop) / (plotBottom - plotTop)));
+return { xl: normX * maxCrossline, twt: normY * maxTime };
 }
-
 canvas.addEventListener('pointerdown', (e) => {
-  if (!isValidStylus(e)) return;
-  e.preventDefault();
-  isDrawing = true;
-  strokePoints = [];
-  ctx.strokeStyle = "#00ffff";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  const rect = canvas.getBoundingClientRect();
-  ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
-  strokePoints.push(mapToSeismicCoords(e.clientX, e.clientY));
+if (!isValidStylus(e)) return;
+e.preventDefault();
+isDrawing = true;
+strokePoints = [];
+ctx.strokeStyle = pickMode === 'horizon' ? "#00ffff" : "#ff4d4d";
+ctx.lineWidth = 2.5;
+ctx.beginPath();
+const rect = canvas.getBoundingClientRect();
+ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+strokePoints.push(mapToSeismicCoords(e.clientX, e.clientY));
 });
-
 canvas.addEventListener('pointermove', (e) => {
-  if (!isDrawing || !isValidStylus(e)) return;
-  e.preventDefault();
-  const rect = canvas.getBoundingClientRect();
-  ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
-  ctx.stroke();
-  strokePoints.push(mapToSeismicCoords(e.clientX, e.clientY));
+if (!isDrawing || !isValidStylus(e)) return;
+e.preventDefault();
+const rect = canvas.getBoundingClientRect();
+ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+ctx.stroke();
+strokePoints.push(mapToSeismicCoords(e.clientX, e.clientY));
 });
-
 canvas.addEventListener('pointerup', async (e) => {
-  if (!isDrawing) return;
-  isDrawing = false;
-  if (strokePoints.length < 2) return;
-  
-  document.getElementById('statusText').innerText = "🚀 正在上传 Pencil 解释并更新全工区地质图...";
-  const res = await fetch('/api/picks', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ inline: currentInline, points: strokePoints, author: "iPad_Pencil" })
-  });
-  const data = await res.json();
-  imgEl.src = "data:image/png;base64," + data.seismic_img;
-  document.getElementById('mapImg').src = "data:image/png;base64," + data.map_img;
-  document.getElementById('pickCount').innerText = `全工区控制点数: ${data.total_picks}`;
-  document.getElementById('statusText').innerText = "✅ 地质图已随最新解释实时更新！";
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+if (!isDrawing) return;
+isDrawing = false;
+if (strokePoints.length < 2) return;
+document.getElementById('statusText').innerText = "🚀 上传控制点并重绘地质图...";
+await fetch('/api/picks', {
+method: 'POST',
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify({
+inline: currentInline,
+mode: pickMode,
+fault_id: document.getElementById('faultIdSelect').value,
+points: strokePoints
+})
 });
-
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+loadView(currentInline);
+});
 loadView(30);
-</script>
-</body>
-</html>
