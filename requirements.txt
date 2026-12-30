@@ -4,3 +4,7 @@ numpy
 scipy
 matplotlib
 pydantic
+segyio
+pandas
+python-multipart
+requests
